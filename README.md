@@ -1,10 +1,45 @@
 # arcloom-context-retrieval
 
-独立安装的 ArcLoom 上下文检索器。依赖 `arcloom-context>=0.1.1,<0.2`，宿主 API 1。适合验证检索顺序和小型语料上的效果差异。在三个仓库为相邻目录时运行以下命令。
+为上下文管线提供可分别安装和按名称选择的关键词、余弦向量和混合检索实现。
+
+**Python 3.9+** · [版本 0.1.0](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
+
+## 安装
+
+在 [ArcLoomHQ](https://github.com/ArcLoomHQ) 下检出以下依赖仓库，与本仓库放在同一级目录。安装命令包含下方示例和测试所需的本地组件。
+
+[arcloom](https://github.com/ArcLoomHQ/arcloom)、[arcloom-context](https://github.com/ArcLoomHQ/arcloom-context)
+
+激活虚拟环境，在本仓库根目录执行。
 
 ```shell
 python -m pip install ../arcloom ../arcloom-context .
-python -m unittest discover -s tests -v
+```
+
+## 快速开始
+
+只保留命中关键词的文档。将以下代码保存到临时目录下的 `demo.py`，用当前环境执行 `python demo.py`。
+
+```python
+from arcloom.contracts import Context, Task
+from arcloom_context import ContextItem
+from arcloom_context_retrieval import KeywordRetriever
+
+items = (ContextItem("one", "退货政策", "document"), ContextItem("two", "物流", "document"))
+print([x.key for x in KeywordRetriever()(Context(Task("q", "退货"), (), ()), items)])
+```
+
+预期输出
+
+```text
+['one']
+```
+
+## 使用说明
+
+独立安装的 ArcLoom 上下文检索器。依赖 `arcloom-context>=0.1.1,<0.2`，宿主 API 1。适合验证检索顺序和小型语料上的效果差异。运行以下命令验证三个检索入口。
+
+```shell
 python examples/search.py
 ```
 
@@ -18,7 +53,7 @@ python examples/search.py
 
 传入 `Use("hybrid", {"k": 3, "weight": 0.7, "min_score": 0.25})`。先筛掉零分及低于阈值的候选，按分数取前 k 项，同分优先较早项。选中后提升优先级并维持原始顺序。检索仅针对 `document`、`retrieved`、`artifact` 的可选条目，可用 `sources` 调整。必需条目和其他来源不参与筛选。
 
-## 接入自己的向量
+### 接入自己的向量
 
 ```python
 from arcloom.contracts import Context, Task
@@ -33,6 +68,20 @@ assert retrieve(Context(Task("test", "退货"), (), ()), items)[0].key == "a"
 
 这里的二维向量为手工测试数据。将 `embed` 换成接收字符串并返回等长有限数值序列的函数即可接入自己的模型。每次调用会对查询与每份候选计算向量，复杂度随候选数线性增加。远程向量服务会收到允许的文本，务必在检索前过滤，成本和超时由调用方管理。大量文档可在提供者中先按访问范围缩小集合。
 
-## 开发自己的包
+### 开发自己的包
 
 参照 [入口声明](pyproject.toml)、[实现](src/arcloom_context_retrieval/__init__.py) 与 [替换测试](tests/test_retrieval.py)。保留一个实现类即可，给自己的发行包、模块、入口取新名字，入口指向 `ContextPlugin("retriever", "你的入口名", "1", 你的类)`。在独立环境安装后用 `ContextPipeline(retriever="你的入口名", ...)` 验收。选择同组同名的多个包会明确报错。
+
+## 测试与验证
+
+在仓库根目录运行[测试用例](tests/)。
+
+```shell
+python -m unittest discover -s tests -v
+```
+
+上面的快速示例和回归测试不需要远程模型凭据。提交问题时请附上 Python 版本、最小输入和预期结果，并删去本地凭据与用户数据。
+
+## 许可证
+
+本项目采用 [Apache License 2.0](LICENSE)，SPDX 标识为 `Apache-2.0`。
