@@ -1,0 +1,38 @@
+# arcloom-context-retrieval
+
+独立安装的 ArcLoom 上下文检索器。依赖 `arcloom-context>=0.1.1,<0.2`，宿主 API 1。适合验证检索顺序和小型语料上的效果差异。在三个仓库为相邻目录时运行以下命令。
+
+```shell
+python -m pip install ../arcloom ../arcloom-context .
+python -m unittest discover -s tests -v
+python examples/search.py
+```
+
+示例通过已安装包的入口依次加载 `keyword`、`vector`、`hybrid`。三次都只保留 `returns`。把示例里的租户改成没有资料的名称，断言会失败。先检查权限过滤结果，再调检索阈值。
+
+| 名称 | 评分 | 含义 |
+| --- | --- | --- |
+| keyword | 命中的不同查询词数 / 查询词数 | 中文连续双字，英文按单词，保留订单号中的连字符 |
+| vector | 非负余弦相似度 | 默认将 1 到 3 个连续字符哈希到 512 维，适合离线跑通和复测。没有语义模型权重 |
+| hybrid | `weight * vector + (1 - weight) * keyword` | 默认等权，可在 0 到 1 之间调节 |
+
+传入 `Use("hybrid", {"k": 3, "weight": 0.7, "min_score": 0.25})`。先筛掉零分及低于阈值的候选，按分数取前 k 项，同分优先较早项。选中后提升优先级并维持原始顺序。检索仅针对 `document`、`retrieved`、`artifact` 的可选条目，可用 `sources` 调整。必需条目和其他来源不参与筛选。
+
+## 接入自己的向量
+
+```python
+from arcloom.contracts import Context, Task
+from arcloom_context import ContextItem
+from arcloom_context_retrieval import VectorRetriever
+
+vectors = {"退货": [1, 0], "退款": [2, 0], "物流": [0, 1]}
+retrieve = VectorRetriever(k=1, embed=vectors.__getitem__)
+items = (ContextItem("a", "退款", "document"), ContextItem("b", "物流", "document"))
+assert retrieve(Context(Task("test", "退货"), (), ()), items)[0].key == "a"
+```
+
+这里的二维向量为手工测试数据。将 `embed` 换成接收字符串并返回等长有限数值序列的函数即可接入自己的模型。每次调用会对查询与每份候选计算向量，复杂度随候选数线性增加。远程向量服务会收到允许的文本，务必在检索前过滤，成本和超时由调用方管理。大量文档可在提供者中先按访问范围缩小集合。
+
+## 开发自己的包
+
+参照 [入口声明](pyproject.toml)、[实现](src/arcloom_context_retrieval/__init__.py) 与 [替换测试](tests/test_retrieval.py)。保留一个实现类即可，给自己的发行包、模块、入口取新名字，入口指向 `ContextPlugin("retriever", "你的入口名", "1", 你的类)`。在独立环境安装后用 `ContextPipeline(retriever="你的入口名", ...)` 验收。选择同组同名的多个包会明确报错。
