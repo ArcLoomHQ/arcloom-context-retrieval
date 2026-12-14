@@ -48,6 +48,8 @@ class Index:
         self._lock = RLock()
 
     def put(self, tenant, doc, version, text, readers):
+        if isinstance(readers, str):
+            raise TypeError("Expected a collection of authorized readers")
         readers = frozenset(readers)
         if not tenant or not doc or not readers or not text or type(version) is not int or version < 1:
             raise ValueError("Expected tenant, document, version, content and readers")
@@ -125,6 +127,12 @@ class Index:
             def validate_session(self, session):
                 if (session.store.tenant_id, session.store.user_id) != (tenant, user):
                     raise PermissionError("Index scope mismatch")
+            def revalidate(self, batch):
+                for item in batch:
+                    meta = item.metadata
+                    index.read(tenant, user, meta["document"], meta["version"], meta["start"], meta["stop"])
+                return True
+
             def __call__(self, context):
                 return index.search(tenant, user, context.task.request, k)
         return ScopedProvider()
