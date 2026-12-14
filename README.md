@@ -2,7 +2,7 @@
 
 为上下文管线提供可分别安装和按名称选择的关键词、余弦向量和混合检索实现。
 
-**Python 3.9+** · [版本 0.1.3](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
+**Python 3.9+** · [版本 0.1.4](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
 
 ## 安装
 
@@ -81,6 +81,8 @@ assert retrieve(Context(Task("test", "退货"), (), ()), items)[0].key == "a"
 ### 开发自己的包
 
 参照 [入口声明](pyproject.toml)、[实现](src/arcloom_context_retrieval/__init__.py) 与 [替换测试](tests/test_retrieval.py)。保留一个实现类即可，给自己的发行包、模块、入口取新名字，入口指向 `ContextPlugin("retriever", "你的入口名", "1", 你的类)`。在独立环境安装后用 `ContextPipeline(retriever="你的入口名", ...)` 验收。选择同组同名的多个包会明确报错。
+
+设置共享配额时，按 `("embedding", 编码器名称)` 登记每次向量计算的固定费用。编码器没有 `name` 时使用类名。本地免费编码器显式登记零费用，离线建库在运行控制之外。
 
 ## 测试与验证
 

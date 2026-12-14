@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from dataclasses import replace
 
+from arcloom.quota import reserve
 from arcloom_context import ContextPlugin
 
 
@@ -35,6 +36,12 @@ class HashEmbedding:
             digest = hashlib.blake2b(part.encode(), digest_size=8).digest()
             vector[int.from_bytes(digest, "little") % self.dimensions] += count
         return vector
+
+
+def _encode(embed, text):
+    with reserve("embedding", getattr(embed, "name", type(embed).__name__)) as ticket:
+        ticket.dispatch()
+        return _unit(embed(text))
 
 
 def _unit(vector):
@@ -73,7 +80,7 @@ class HybridRetriever:
             return items
         query = context.task.request
         terms = set(_terms(query))
-        vector = _unit(self.embed(query)) if self.weight else ()
+        vector = _encode(self.embed, query) if self.weight else ()
         scores = {}
         for item in candidates:
             text = item.content if isinstance(item.content, str) else json.dumps(
@@ -82,7 +89,7 @@ class HybridRetriever:
             overlap = len(terms.intersection(_terms(text))) / max(1, len(terms))
             cosine = 0.0
             if self.weight:
-                other = _unit(self.embed(text))
+                other = _encode(self.embed, text)
                 if len(vector) != len(other):
                     raise ValueError("Mismatched embedding dimensions")
                 cosine = max(0.0, min(1.0, math.fsum(a * b for a, b in zip(vector, other))))

@@ -4,7 +4,7 @@ import math
 from threading import RLock
 
 from arcloom_context import ContextItem
-from . import _unit
+from . import _encode
 
 
 class LocalEncoder:
@@ -63,7 +63,7 @@ class Index:
                 if boundary > 0:
                     stop = boundary + 1
             snippet = text[start:stop]
-            chunks.append((start, stop, _unit(self.embed(snippet))))
+            chunks.append((start, stop, _encode(self.embed, snippet)))
             if stop == len(text):
                 break
             start = stop - self.overlap
@@ -94,7 +94,7 @@ class Index:
     def search(self, tenant, user, query, k=3, *, rerank=None):
         if type(k) is not int or k < 1:
             raise ValueError("Expected positive k")
-        vector = _unit(self.embed(query))
+        vector = _encode(self.embed, query)
         hits = []
         with self._lock:
             for (owner, doc), (revision, text, readers, chunks) in self._docs.items():

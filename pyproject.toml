@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arcloom-context-retrieval"
-version = "0.1.3"
+version = "0.1.4"
 description = "Keyword, cosine and hybrid context retrieval for ArcLoom"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-dependencies = ["arcloom-context>=0.1.4,<0.2"]
+dependencies = ["arcloom>=0.1.10,<0.2", "arcloom-context>=0.1.5,<0.2"]
 
 [project.entry-points."arcloom.context.retriever"]
 keyword = "arcloom_context_retrieval:keyword"
