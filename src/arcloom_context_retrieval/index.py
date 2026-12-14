@@ -39,7 +39,8 @@ class LocalEncoder:
 class Index:
     """One trusted ingestion authority per index. Recheck scope before each search and read."""
 
-    def __init__(self, embed, *, width=400, overlap=40):
+    def __init__(self, embed, *, width=400, overlap=40, authorize=None):
+        self.authorize = authorize
         if type(width) is not int or type(overlap) is not int or not 0 <= overlap < width:
             raise ValueError("Expected 0 <= overlap < width")
         self.embed, self.width, self.overlap = embed, width, overlap
@@ -83,7 +84,8 @@ class Index:
     def read(self, tenant, user, doc, version, start, stop):
         with self._lock:
             current, text, readers, _ = self._docs[tenant, doc]
-            if user not in readers or version != current:
+            if (user not in readers or version != current or
+                    self.authorize is not None and self.authorize(tenant,user,doc,current) is not True):
                 raise PermissionError("Unavailable segment")
             if not 0 <= start < stop <= len(text):
                 raise ValueError("Invalid segment")
@@ -97,6 +99,8 @@ class Index:
         with self._lock:
             for (owner, doc), (revision, text, readers, chunks) in self._docs.items():
                 if owner != tenant or user not in readers:
+                    continue
+                if self.authorize is not None and self.authorize(tenant,user,doc,revision) is not True:
                     continue
                 for start, stop, other in chunks:
                     if len(other) != len(vector):

@@ -2,7 +2,7 @@
 
 为上下文管线提供可分别安装和按名称选择的关键词、余弦向量和混合检索实现。
 
-**Python 3.9+** · [版本 0.1.2](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
+**Python 3.9+** · [版本 0.1.3](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
 
 ## 安装
 
@@ -36,6 +36,8 @@ print([x.key for x in KeywordRetriever()(Context(Task("q", "退货"), (), ()), i
 ```
 
 ## 使用说明
+
+若底层权限可变化，创建索引时提供 `authorize(tenant, user, document, version)`。检索、重排前、按范围读取和模型调度前都核对来源。即使本地派生索引尚未更新，撤权后也不交付对应片段。
 
 索引查询会检验当前租户和读者，重排仅接触可见片段。片段编号由 document、version 和 start 组成。原文更新后，旧版范围不能再从当前索引读取；需保留旧稿时另用受控产物库。
 
