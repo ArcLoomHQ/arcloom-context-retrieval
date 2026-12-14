@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arcloom-context-retrieval"
-version = "0.1.0"
+version = "0.1.1"
 description = "Keyword, cosine and hybrid context retrieval for ArcLoom"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -19,3 +19,6 @@ hybrid = "arcloom_context_retrieval:hybrid"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.optional-dependencies]
+local = ["onnxruntime>=1.20,<2","tokenizers>=0.21,<0.23","numpy>=1.26,<3"]

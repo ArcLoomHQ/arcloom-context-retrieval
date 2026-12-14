@@ -2,7 +2,7 @@
 
 为上下文管线提供可分别安装和按名称选择的关键词、余弦向量和混合检索实现。
 
-**Python 3.9+** · [版本 0.1.0](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
+**Python 3.9+** · [版本 0.1.1](pyproject.toml) · [源码](src/) · [ArcLoom 内核](https://github.com/ArcLoomHQ/arcloom) · [Apache-2.0](LICENSE)
 
 ## 安装
 
@@ -36,6 +36,14 @@ print([x.key for x in KeywordRetriever()(Context(Task("q", "退货"), (), ()), i
 ```
 
 ## 使用说明
+
+索引查询会检验当前租户和读者，重排仅接触可见片段。片段编号由 document、version 和 start 组成。原文更新后，旧版范围不能再从当前索引读取；需保留旧稿时另用受控产物库。
+
+### 可更新的本地索引
+
+`arcloom_context_retrieval.index.Index` 按租户、文档和版本更新内存中的文本片段。先按读取权限筛候选，再运行重排。删除后保留版本水位，拒绝旧版本重新写入。只在受信任的应用入口更新数据，调用方负责验证写入身份。
+
+可选本地模型使用 `python -m pip install ".[local]"`。按 [Xenova 转换版](https://huggingface.co/Xenova/bge-small-zh-v1.5/tree/75c43b069aac4d136ba6bc1122f995fedcfd2781) 的说明准备 tokenizer.json 和 onnx/model_quantized.onnx，将两份文件放在同一模型目录。运行 `python examples/semantic.py 模型目录`。模型来源为 [BAAI 中文 BGE](https://huggingface.co/BAAI/bge-small-zh-v1.5)，本仓库不分发权重。本地 CPU 上三条合成查询分别命中 returns、shipping、password，不能据此推断业务准确率。
 
 独立安装的 ArcLoom 上下文检索器。依赖 `arcloom-context>=0.1.1,<0.2`，宿主 API 1。适合验证检索顺序和小型语料上的效果差异。运行以下命令验证三个检索入口。
 
